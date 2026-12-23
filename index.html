@@ -178,7 +178,6 @@
     }
     if (opt.group) p.group = opt.group;
     if (opt.bauble) p.bauble = true;
-    if (opt.fixed) p.fixed = true; // 轮廓锁死：聚拢到位后严格贴合目标点，不漂浮不变形
     particles.push(p);
     if (opt.solid) solidParticles.push(p);
   }
@@ -405,7 +404,7 @@
     }
     return inside;
   }
-  // 星星轮廓：沿 10 条边等距确定性描线（双层加厚），到位后锁死，粒子少也不变形
+  // 星星轮廓：维持粒子撒点质感，边缘稍收紧、漂浮略减小，让五角形状更清楚但不描实
   function nearStarEdge(x, y) {
     let min = Infinity;
     for (let i = 0, j = starPts.length - 1; i < starPts.length; j = i++) {
@@ -418,39 +417,17 @@
     return min;
   }
   const STAR = ["#fff6e0", "#fff1b8", "#ffd166", "#ffca5c"];
-  for (let layer = 0; layer < 2; layer++) {
-    const inset = layer === 0 ? 0 : 1.7; // 内层向内缩 1.7px，把轮廓描实
-    const step = layer === 0 ? 1.7 : 2.2;
-    for (let i = 0; i < starPts.length; i++) {
-      const [x1, y1] = starPts[i], [x2, y2] = starPts[(i + 1) % starPts.length];
-      const dx = x2 - x1, dy = y2 - y1;
-      const len = Math.hypot(dx, dy);
-      const nx = -dy / len, ny = dx / len;
-      const sign = ((600 - (x1 + x2) / 2) * nx + (138 - (y1 + y2) / 2) * ny) >= 0 ? 1 : -1;
-      const ox = nx * sign * inset, oy = ny * sign * inset;
-      const n = Math.max(2, Math.ceil(len / step));
-      const from = layer === 0 ? (i === 0 ? 0 : 1) : 1;
-      const to = layer === 0 ? n : n - 1;
-      for (let j = from; j <= to; j++) {
-        const u = j / n;
-        addP(x1 + dx * u + ox, y1 + dy * u + oy,
-          layer === 0 ? pick(STAR) : pick(["#fff1b8", "#ffd166", "#ffca5c"]), {
-          size: layer === 0 ? rnd(1.05, 1.35) : rnd(0.8, 1.1),
-          alpha: layer === 0 ? rnd(0.92, 1) : rnd(0.78, 0.95),
-          orb: 0, fixed: true
-        });
-      }
-    }
-  }
-  // 星身内部保留少量柔光粒子，轮廓由上面的锁死描线保证
   let sg = 0;
   let starCount = 0;
-  while (starCount < N(110) && sg++ < 6000) {
+  while (starCount < N(480) && sg++ < 12000) {
     const x = rnd(548, 652), y = rnd(86, 190);
     if (!inPoly(x, y, starPts)) continue;
-    if (nearStarEdge(x, y) < 4.5) continue;
+    const edge = nearStarEdge(x, y) < 4.2;
+    if (!edge && Math.random() > 0.28) continue; // 边缘粒子占比略高，轮廓清楚但仍松散透光
     addP(x, y, pick(STAR), {
-      size: rnd(0.6, 1.0), alpha: rnd(0.45, 0.75), orb: rnd(0.5, 1.4)
+      size: edge ? rnd(0.9, 1.5) : rnd(0.6, 1.1),
+      alpha: edge ? rnd(0.85, 1) : rnd(0.5, 0.8),
+      orb: edge ? rnd(0.4, 1.2) : rnd(1.4, 3.2)
     });
     starCount++;
   }
@@ -802,7 +779,7 @@
       }
       // 聚拢状态：围着目标点做小幅流动；散开状态：绕树心形成漩涡
       // 相位三角函数查表复用为尺寸呼吸，省去每粒子两次 Math.sin/cos
-      const orb = p.fixed ? 0 : p.orb * (0.45 + 0.55 * g);
+      const orb = p.orb * (0.45 + 0.55 * g);
       const ti = (((t * p.spd + p.phase) * TRIG_SCALE) | 0) & TRIG_MASK;
       const cw = COS_LUT[ti], sw = SIN_LUT[ti];
       const gx = tx + cw * orb;
@@ -819,9 +796,7 @@
         ay = sy + (gy - sy) * g;
       }
 
-      if (p.fixed && g >= 0.999) {
-        p.x = p.tx; p.y = p.ty; // 星星轮廓锁死：到位后严格贴线，不漂浮、不随扰动变形
-      } else if (settled && p.spin) {
+      if (settled && p.spin) {
         p.x = ax; p.y = ay; // 刚体投影：快速旋转时树形恒定，同时省去弹性积分
       } else {
         p.vx += (ax - p.x) * 0.014 * f;
@@ -850,7 +825,7 @@
       // 深度明暗：灯球整体更亮以保证明显；其余随深度产生体积感
       const lit = p.bauble ? 0.9 + 0.1 * (p.depth * 0.5 + 0.5)
                 : p.spin ? 0.55 + 0.45 * (p.depth * 0.5 + 0.5) : 1;
-      const s = p.size * GS * (p.fixed ? 2.7 : 2.6 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
+      const s = p.size * GS * (2.6 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
       fx.globalAlpha = p.alpha * (0.68 + 0.32 * g) * lit;
       fx.drawImage(p.spr, p.x - s / 2, p.y - s / 2, s, s);
     }
