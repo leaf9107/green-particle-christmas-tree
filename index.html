@@ -747,13 +747,15 @@
     // 竖屏光点放大 1.28 倍：0.62×1.28²≈1.0，总发光量与桌面相当，灯球/星星/猫更明显
     const GS = portrait ? 1.28 : (isMobile ? 1.3 : 1);
     const settled = g >= 0.999 && !mouse.active; // 定格后旋转粒子直接刚体落位，零滞后不收缩
-    // 帧耗时自适应：>20ms 逐步抽稀粒子，<13ms 逐步恢复；聚拢动画与扰动时保持全量
+    // 帧耗时自适应：聚拢期也参与抽稀（此前全量导致盘旋过程卡顿），仅树身扰动时保持全量
     avgDt = avgDt * 0.9 + dt * 1000 * 0.1;
-    if (settled) {
-      if (avgDt > 18) quality = Math.max(0.35, quality - 0.02);
-      else if (avgDt < 13) quality = Math.min(1, quality + 0.008);
-    } else {
+    if (mouse.active) {
       quality = 1;
+    } else {
+      const floor = settled ? 0.35 : 0.38; // 聚拢期略多留一点粒子保证漩涡连贯
+      // 卡顿时快速降载、流畅时缓慢恢复，避免开场盘旋阶段长时间高负载
+      if (avgDt > 18) quality = Math.max(floor, quality - Math.min(0.12, 0.02 + (avgDt - 18) * 0.003));
+      else if (avgDt < 13) quality = Math.min(1, quality + 0.008);
     }
     // 抽稀时同步放大光点并提亮，面积×亮度≈1/quality，整体发光量与饱满度基本不变
     const boost = quality < 1 ? Math.pow(quality, -0.35) : 1;
@@ -778,8 +780,8 @@
         ty = p.sy + p.oy + p.rs * p.sr * p.tilt;
         p.depth = depth;
       }
-      // 定格时按哈希均匀抽稀，灯球全量保留；抽稀粒子用更大更亮的光点补足观感
-      if (settled && quality < 1 && !p.bauble && (((i * 2654435761) >>> 0) / 4294967296) >= quality) continue;
+      // 按哈希均匀抽稀，灯球全量保留；抽稀粒子用更大更亮的光点补足观感
+      if (quality < 1 && !p.bauble && (((i * 2654435761) >>> 0) / 4294967296) >= quality) continue;
       // 聚拢状态：围着目标点做小幅流动；散开状态：绕树心形成漩涡
       // 相位三角函数查表复用为尺寸呼吸，省去每粒子两次 Math.sin/cos
       const orb = p.orb * (0.45 + 0.55 * g);
@@ -789,11 +791,12 @@
       const gy = ty + sw * orb * 0.8;
       let ax = gx, ay = gy;
       if (g < 0.999) {
-        // 仅散开/聚拢过程中需要漩涡坐标；定格后 ax=gx/ay=gy，跳过可省 4 次三角函数/粒子
-        const sa = p.swirlA + t * 0.22 * p.dir;
-        const sr = p.swirlR + Math.sin(t * 0.8 + p.phase) * 18;
-        const sx = 600 + Math.cos(sa) * sr * 1.16;
-        const sy = 425 + Math.sin(sa) * sr * 0.72;
+        // 仅散开/聚拢过程中需要漩涡坐标；4 次三角函数全部走查表，画面等价
+        const ai = (((p.swirlA + t * 0.22 * p.dir) * TRIG_SCALE) | 0) & TRIG_MASK;
+        const pi = (((t * 0.8 + p.phase) * TRIG_SCALE) | 0) & TRIG_MASK;
+        const sr = p.swirlR + SIN_LUT[pi] * 18;
+        const sx = 600 + COS_LUT[ai] * sr * 1.16;
+        const sy = 425 + SIN_LUT[ai] * sr * 0.72;
         ax = sx + (gx - sx) * g;
         ay = sy + (gy - sy) * g;
       }
