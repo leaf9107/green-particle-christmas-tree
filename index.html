@@ -307,7 +307,7 @@
 
   // 金色飘带：沿树身螺旋上升的粒子带，前亮后暗制造缠绕层次
   // 加宽外移，并以小粒子为主、边缘向外弥散，类似底部圆环那种细密松散的颗粒感
-  const ribbonSteps = N(1100);
+  const ribbonSteps = N(880);
   for (let i = 0; i < ribbonSteps; i++) {
     const t = i / (ribbonSteps - 1);
     const y = 648 - t * 473;
@@ -487,7 +487,7 @@
     const cx = pick(snowLanes);
     return Math.max(0, Math.min(1, cx + rnd(-0.17, 0.17) + (Math.random() < 0.25 ? rnd(-0.22, 0.22) : 0)));
   }
-  for (let i = 0; i < N(1100); i++) {
+  for (let i = 0; i < N(420); i++) {
     const u = Math.random();
     const r = u < 0.68 ? rnd(0.4, 1.2) : (u < 0.94 ? rnd(1.2, 2.3) : rnd(2.3, 4.2));
     snow.push({
@@ -509,7 +509,7 @@
   const dustImg = dustCtx.createImageData(DUST_W, DUST_H);
   const dustData = dustImg.data;
   const dustLanes = [100, 300, 520, 740, 960, 1160];
-  for (let i = 0; i < 18000; i++) {
+  for (let i = 0; i < 9000; i++) {
     const lane = pick(dustLanes);
     const x = Math.round(Math.max(0, Math.min(DUST_W - 2, lane + rnd(-220, 220) + (Math.random() < 0.3 ? rnd(-300, 300) : 0))));
     const y = Math.round(Math.random() * (DUST_H - 2));
@@ -571,12 +571,13 @@
   }
 
   function resize() {
-    // 像素比封顶：移动端 1.25、桌面 1.5，大幅减少填充像素而光点柔光几乎无差别
-    DPR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+    // 像素比封顶 1.25：高分屏大幅减少填充像素，光点柔光几乎无差别
+    DPR = Math.min(window.devicePixelRatio || 1, 1.25);
     W = window.innerWidth; H = window.innerHeight;
     bgCanvas.width = fxCanvas.width = Math.round(W * DPR);
     bgCanvas.height = fxCanvas.height = Math.round(H * DPR);
     bx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fx.imageSmoothingEnabled = false; // 小光点免双线性采样，提速明显且颗粒更清晰
     if (portrait) {
       // 树等比缩放（不拉长变形），整体高度约占屏幕 1/3；宽度上限避免底环溢出屏幕
       const TREE_H = 660, CONTENT_W = 820, TREE_CY = 415;
@@ -668,14 +669,14 @@
   }, { passive: true });
 
   // 只读调试探针：便于核对当前旋转角与角速度，不参与渲染
-  window.__greenSpin = () => ({ rotY: rotY, spinVel: spinVel, dragging: dragging, rotating: rotating, mouseActive: mouse.active, quality: quality, particles: particles.length });
+  window.__greenSpin = () => ({ rotY: rotY, spinVel: spinVel, dragging: dragging, rotating: rotating, mouseActive: mouse.active, snowQuality: snowQuality, particles: particles.length, snow: snow.length });
 
   resize();
 
   let last = performance.now();
   let cachedRotY = NaN;
   let frameCount = 0;
-  let avgDt = 16.7, quality = 1; // 自适应抽稀：慢设备降粒子保流畅，快设备保持全量
+  let avgDt = 16.7, snowQuality = 1; // 抽稀只作用于背景雪花，树身/底环/飘带/灯球/顶星/猫始终全量
   function frame(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
@@ -720,11 +721,19 @@
     }
     fx.restore();
 
+    // 自适应降载只作用于背景雪花，树身、底环与所有装饰始终全量
+    avgDt = avgDt * 0.9 + dt * 1000 * 0.1;
+    if (avgDt > 18) snowQuality = Math.max(0.35, snowQuality - Math.min(0.12, 0.02 + (avgDt - 18) * 0.003));
+    else if (avgDt < 13) snowQuality = Math.min(1, snowQuality + 0.008);
+
     // 雪花：归一化坐标映射到全屏，竖屏也能从顶到底铺满
-    for (const s of snow) {
+    for (let i = 0; i < snow.length; i++) {
+      const s = snow[i];
       s.v += s.s * dt / H;
       s.u += Math.sin(t * 0.6 + s.p) * (0.15 + s.r * 0.12) / W;
       if (s.v > 1.02) { s.v = -0.02; s.u = snowU(); }
+      // 位置照常更新，仅按哈希跳过部分绘制，避免雪花跳跃
+      if (snowQuality < 1 && (((i * 2654435761) >>> 0) / 4294967296) >= snowQuality) continue;
       const sx0 = s.u * W, sy0 = s.v * H;
       fx.globalAlpha = s.a * 0.9;   // 雪花明显度降低 10%，数量与铺满范围不变
       if (s.soft) {
@@ -747,18 +756,6 @@
     // 竖屏光点放大 1.28 倍：0.62×1.28²≈1.0，总发光量与桌面相当，灯球/星星/猫更明显
     const GS = portrait ? 1.28 : (isMobile ? 1.3 : 1);
     const settled = g >= 0.999 && !mouse.active; // 定格后旋转粒子直接刚体落位，零滞后不收缩
-    // 帧耗时自适应：聚拢期也参与抽稀（此前全量导致盘旋过程卡顿），仅树身扰动时保持全量
-    avgDt = avgDt * 0.9 + dt * 1000 * 0.1;
-    if (mouse.active) {
-      quality = 1;
-    } else {
-      const floor = settled ? 0.35 : 0.38; // 聚拢期略多留一点粒子保证漩涡连贯
-      // 卡顿时快速降载、流畅时缓慢恢复，避免开场盘旋阶段长时间高负载
-      if (avgDt > 18) quality = Math.max(floor, quality - Math.min(0.12, 0.02 + (avgDt - 18) * 0.003));
-      else if (avgDt < 13) quality = Math.min(1, quality + 0.008);
-    }
-    // 抽稀时同步放大光点并提亮，面积×亮度≈1/quality，整体发光量与饱满度基本不变
-    const boost = quality < 1 ? Math.pow(quality, -0.35) : 1;
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       // 旋转投影：把圆柱坐标投到屏幕，深度决定前后与明暗
@@ -780,8 +777,6 @@
         ty = p.sy + p.oy + p.rs * p.sr * p.tilt;
         p.depth = depth;
       }
-      // 按哈希均匀抽稀，灯球全量保留；抽稀粒子用更大更亮的光点补足观感
-      if (quality < 1 && !p.bauble && (((i * 2654435761) >>> 0) / 4294967296) >= quality) continue;
       // 聚拢状态：围着目标点做小幅流动；散开状态：绕树心形成漩涡
       // 相位三角函数查表复用为尺寸呼吸，省去每粒子两次 Math.sin/cos
       const orb = p.orb * (0.45 + 0.55 * g);
@@ -830,8 +825,8 @@
       // 深度明暗：灯球整体更亮以保证明显；其余随深度产生体积感
       const lit = p.bauble ? 0.9 + 0.1 * (p.depth * 0.5 + 0.5)
                 : p.spin ? 0.55 + 0.45 * (p.depth * 0.5 + 0.5) : 1;
-      const s = p.size * GS * boost * (2.6 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
-      fx.globalAlpha = Math.min(1, p.alpha * (0.68 + 0.32 * g) * lit * boost);
+      const s = p.size * GS * (2.6 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
+      fx.globalAlpha = p.alpha * (0.68 + 0.32 * g) * lit;
       fx.drawImage(p.spr, p.x - s / 2, p.y - s / 2, s, s);
     }
 
