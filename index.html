@@ -140,8 +140,9 @@
     const g = c.getContext("2d");
     const rg = g.createRadialGradient(4, 4, 0, 4, 4, 4);
     rg.addColorStop(0, "#ffffff");
-    rg.addColorStop(0.12, color);
-    rg.addColorStop(0.48, hexRgba(color, 0.48));
+    rg.addColorStop(0.22, color);
+    rg.addColorStop(0.46, hexRgba(color, 0.36));
+    rg.addColorStop(0.78, hexRgba(color, 0.05));
     rg.addColorStop(1, hexRgba(color, 0));
     g.fillStyle = rg;
     g.fillRect(0, 0, 8, 8);
@@ -718,7 +719,7 @@
     const cd = initSpin ? 1 : Math.cos(dRot), sd = initSpin ? 0 : Math.sin(dRot);
 
     // 拖尾：擦除上一帧的部分像素；帧率偏低时加大擦除，避免雪花拖成长条、旋转糊成一团
-    const erase = Math.min(0.85, 0.28 + Math.max(0, dt - 0.022) * 11);
+    const erase = Math.min(0.92, 0.36 + Math.max(0, dt - 0.022) * 10);
     fx.save();
     fx.setTransform(DPR, 0, 0, DPR, 0, 0);
     fx.globalCompositeOperation = "destination-out";
@@ -755,7 +756,7 @@
       snowQuality = Math.min(1, snowQuality + 0.006);
       quality = Math.min(1, quality + 0.004);
     }
-    const boost = quality < 1 ? Math.pow(quality, -0.35) : 1;
+    const boost = quality < 1 ? Math.pow(quality, -0.22) : 1;
 
     // 雪花：归一化坐标映射到全屏，竖屏也能从顶到底铺满
     for (let i = 0; i < snow.length; i++) {
@@ -859,8 +860,8 @@
       const lit = (p.bauble || p.ribbon) ? 0.94 + 0.06 * (p.depth * 0.5 + 0.5)
                 : p.spin ? 0.84 + 0.16 * (p.depth * 0.5 + 0.5) : 1;
       const pb = p.dilute ? boost : 1;
-      const s = p.size * GS * (3.18 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1) * pb;
-      fx.globalAlpha = Math.min(1, p.alpha * (0.68 + 0.32 * g) * lit * pb);
+      const s = p.size * GS * (2.85 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1) * pb;
+      fx.globalAlpha = Math.min(1, p.alpha * (0.74 + 0.26 * g) * lit * pb);
       fx.drawImage(p.spr, p.x - s / 2, p.y - s / 2, s, s);
     }
 
