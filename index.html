@@ -88,17 +88,22 @@
   const AUTO_SPIN = 0.0785; // 基础自转：2*PI/80 ≈ 0.0785，即 80 秒一圈
   const DRAG_K = 0.008;     // 滑动像素 -> 角度(rad)，与粉色树一致
   let rotY = 0, spinVel = AUTO_SPIN, rotating = false, dragging = false, dragX = 0, dragDist = 0, lastMoveT = 0;
+  // 开场：粒子绕树心旋转一整圈的同时收拢成圣诞树
+  const INTRO_DUR = 4.0;                 // 4 秒转满一圈
+  const REPLAY_SCATTER = 1.0;            // 双击重播先散开 1 秒，再旋转一圈聚拢
+  let introAngle = 0, prevIntroAngle = 0; // 开场漩涡累计公转角
 
-  // 聚拢程度：打开时聚拢一次后定格；仅点击时重播一次「散开→聚拢」
+  // 聚拢程度：打开时旋转一圈聚拢；双击重播一次「散开→旋转一圈聚拢」
   function gather(t) {
     const e = t - animStart;
     if (replaying) {
-      if (e < 2.6) return 1 - smooth(0, 2.6, e);
-      if (e < 6.6) return smooth(2.6, 6.6, e);
+      if (e < REPLAY_SCATTER) return 1 - smooth(0, REPLAY_SCATTER, e);
+      if (e < REPLAY_SCATTER + INTRO_DUR) return smooth(REPLAY_SCATTER, REPLAY_SCATTER + INTRO_DUR, e);
       replaying = false;
       return 1;
     }
-    return e < 4 ? smooth(0, 4, e) : 1;
+    return e < INTRO_DUR ? smooth(0, INTRO_DUR, e) : 1;
+    return 1;
   }
 
   const PAL = {
@@ -131,15 +136,15 @@
   function sprite(color) {
     if (spriteCache[color]) return spriteCache[color];
     const c = document.createElement("canvas");
-    c.width = c.height = 16;
+    c.width = c.height = 8;
     const g = c.getContext("2d");
-    const rg = g.createRadialGradient(8, 8, 0, 8, 8, 8);
+    const rg = g.createRadialGradient(4, 4, 0, 4, 4, 4);
     rg.addColorStop(0, "#ffffff");
     rg.addColorStop(0.12, color);
     rg.addColorStop(0.48, hexRgba(color, 0.48));
     rg.addColorStop(1, hexRgba(color, 0));
     g.fillStyle = rg;
-    g.fillRect(0, 0, 16, 16);
+    g.fillRect(0, 0, 8, 8);
     spriteCache[color] = c;
     return c;
   }
@@ -217,22 +222,22 @@
     else if (Math.random() < 0.075) color = pick(PAL.gold);
     else color = pick(PAL.green);
     addP(x, y, color, {
-      size: rnd(0.9, 1.9), alpha: rnd(0.88, 1),
+      size: rnd(1.08, 2.26), alpha: rnd(0.88, 1),
       spin: true, sa: sa, sr: sr, sy: y, tilt: 0.16
     });
     return true;
   }
   let guard = 0;
-  const treeTarget = N(7000);
+  const treeTarget = N(5550);
   while (particles.length < treeTarget && guard++ < 140000) {
     addTreeParticle(rnd(164, 658));
   }
   // 中下层单独加密，密度向上层看齐，保持树形
-  for (let i = 0; i < N(600); i++) addTreeParticle(rnd(296, 452));  // 第二层：多一点点
-  for (let i = 0; i < N(1500); i++) addTreeParticle(rnd(440, 566)); // 第三层
-  for (let i = 0; i < N(2150); i++) addTreeParticle(rnd(552, 658)); // 第四层（最底层）：略减
+  for (let i = 0; i < N(475); i++) addTreeParticle(rnd(296, 452));  // 第二层：多一点点
+  for (let i = 0; i < N(1190); i++) addTreeParticle(rnd(440, 566)); // 第三层
+  for (let i = 0; i < N(1710); i++) addTreeParticle(rnd(552, 658)); // 第四层（最底层）：略减
   // 树身毛绒层：少量更细小的粒子贴在树冠轮廓附近，制造一点点蓬松的绒毛感
-  for (let i = 0; i < N(1100); i++) {
+  for (let i = 0; i < N(870); i++) {
     const y = rnd(164, 658);
     const hw = halfWidth(y);
     if (hw <= 2) continue;
@@ -245,7 +250,7 @@
     const u = Math.random();
     const color = u < 0.1 ? pick(PAL.gold) : pick(PAL.green);
     addP(x, y, color, {
-      size: rnd(0.32, 0.7), alpha: rnd(0.5, 0.85), orb: rnd(0.3, 1.2),
+      size: rnd(0.39, 0.84), alpha: rnd(0.5, 0.85), orb: rnd(0.3, 1.2),
       spin: true, sa: sa, sr: sr, sy: y, tilt: 0.16
     });
   }
@@ -651,6 +656,7 @@
       if (now - lastTapTime < 350) {
         animStart = now / 1000;
         replaying = true;
+        introAngle = 0; prevIntroAngle = 0;
         lastTapTime = 0;
       } else {
         lastTapTime = now;
@@ -669,7 +675,7 @@
   }, { passive: true });
 
   // 只读调试探针：便于核对当前旋转角与角速度，不参与渲染
-  window.__greenSpin = () => ({ rotY: rotY, spinVel: spinVel, dragging: dragging, rotating: rotating, mouseActive: mouse.active, snowQuality: snowQuality, particles: particles.length, snow: snow.length });
+  window.__greenSpin = () => ({ rotY: rotY, spinVel: spinVel, dragging: dragging, rotating: rotating, mouseActive: mouse.active, snowQuality: snowQuality, particles: particles.length, snow: snow.length, introAngle: introAngle });
 
   resize();
 
@@ -678,14 +684,29 @@
   let frameCount = 0;
   let avgDt = 16.7, snowQuality = 1; // 抽稀只作用于背景雪花，树身/底环/飘带/灯球/顶星/猫始终全量
   function frame(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);
+    const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     const t = now / 1000;
     const f = dt * 60;
     const g = gather(t);
-    // 角速度：默认恒为基础自转；仅空白拖动期间由手速决定，松手或停手立即恢复，无惯性衰减
-    if (!dragging || !rotating || now - lastMoveT > 70) spinVel = AUTO_SPIN;
-    rotY += spinVel * dt;
+    const e = t - animStart;
+    const introActive = replaying
+      ? (e >= REPLAY_SCATTER && e < REPLAY_SCATTER + INTRO_DUR)
+      : (e < INTRO_DUR);
+    if (introActive) {
+      // 开场：按真实时间精确转满一圈（不受帧率影响），粒子同步收拢成圣诞树
+      introAngle = TAU * Math.min(1, (replaying ? e - REPLAY_SCATTER : e) / INTRO_DUR);
+      rotY += Math.max(0, introAngle - prevIntroAngle);
+    } else if (introAngle > 0 && introAngle < TAU) {
+      // 低帧率下最后一帧可能跨过 4 秒，补齐余角确保严格转满一圈
+      rotY += TAU - introAngle;
+      introAngle = TAU;
+    } else {
+      // 角速度：默认恒为基础自转；仅空白拖动期间由手速决定，松手或停手立即恢复，无惯性衰减
+      if (!dragging || !rotating || now - lastMoveT > 70) spinVel = AUTO_SPIN;
+      rotY += spinVel * dt;
+    }
+    prevIntroAngle = introAngle;
     // 用旋转增量递推 cos/sin(sa+rotY)，自动旋转时也不必逐粒子算三角函数
     if (++frameCount % 600 === 0) cachedRotY = NaN; // 每 10 秒精确重算一次，消除累积误差
     const dRot = rotY - cachedRotY;
@@ -787,7 +808,7 @@
       let ax = gx, ay = gy;
       if (g < 0.999) {
         // 仅散开/聚拢过程中需要漩涡坐标；4 次三角函数全部走查表，画面等价
-        const ai = (((p.swirlA + t * 0.22 * p.dir) * TRIG_SCALE) | 0) & TRIG_MASK;
+        const ai = (((p.swirlA + introAngle) * TRIG_SCALE) | 0) & TRIG_MASK;
         const pi = (((t * 0.8 + p.phase) * TRIG_SCALE) | 0) & TRIG_MASK;
         const sr = p.swirlR + SIN_LUT[pi] * 18;
         const sx = 600 + COS_LUT[ai] * sr * 1.16;
@@ -823,9 +844,9 @@
       const wantOp = p.group === "bauble" ? "source-over" : "lighter";
       if (wantOp !== curOp) { fx.globalCompositeOperation = curOp = wantOp; }
       // 深度明暗：灯球整体更亮以保证明显；其余随深度产生体积感
-      const lit = p.bauble ? 0.9 + 0.1 * (p.depth * 0.5 + 0.5)
-                : p.spin ? 0.55 + 0.45 * (p.depth * 0.5 + 0.5) : 1;
-      const s = p.size * GS * (2.6 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
+      const lit = p.bauble ? 0.94 + 0.06 * (p.depth * 0.5 + 0.5)
+                : p.spin ? 0.84 + 0.16 * (p.depth * 0.5 + 0.5) : 1;
+      const s = p.size * GS * (2.85 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
       fx.globalAlpha = p.alpha * (0.68 + 0.32 * g) * lit;
       fx.drawImage(p.spr, p.x - s / 2, p.y - s / 2, s, s);
     }
