@@ -222,22 +222,22 @@
     else if (Math.random() < 0.075) color = pick(PAL.gold);
     else color = pick(PAL.green);
     addP(x, y, color, {
-      size: rnd(1.08, 2.26), alpha: rnd(0.88, 1),
+      size: rnd(1.22, 2.54), alpha: rnd(0.88, 1),
       spin: true, sa: sa, sr: sr, sy: y, tilt: 0.16
     });
     return true;
   }
   let guard = 0;
-  const treeTarget = N(5550);
+  const treeTarget = N(4650);
   while (particles.length < treeTarget && guard++ < 140000) {
     addTreeParticle(rnd(164, 658));
   }
   // 中下层单独加密，密度向上层看齐，保持树形
-  for (let i = 0; i < N(475); i++) addTreeParticle(rnd(296, 452));  // 第二层：多一点点
-  for (let i = 0; i < N(1190); i++) addTreeParticle(rnd(440, 566)); // 第三层
-  for (let i = 0; i < N(1710); i++) addTreeParticle(rnd(552, 658)); // 第四层（最底层）：略减
+  for (let i = 0; i < N(400); i++) addTreeParticle(rnd(296, 452));  // 第二层：多一点点
+  for (let i = 0; i < N(1000); i++) addTreeParticle(rnd(440, 566)); // 第三层
+  for (let i = 0; i < N(1430); i++) addTreeParticle(rnd(552, 658)); // 第四层（最底层）：略减
   // 树身毛绒层：少量更细小的粒子贴在树冠轮廓附近，制造一点点蓬松的绒毛感
-  for (let i = 0; i < N(870); i++) {
+  for (let i = 0; i < N(720); i++) {
     const y = rnd(164, 658);
     const hw = halfWidth(y);
     if (hw <= 2) continue;
@@ -250,7 +250,7 @@
     const u = Math.random();
     const color = u < 0.1 ? pick(PAL.gold) : pick(PAL.green);
     addP(x, y, color, {
-      size: rnd(0.39, 0.84), alpha: rnd(0.5, 0.85), orb: rnd(0.3, 1.2),
+      size: rnd(0.44, 0.94), alpha: rnd(0.5, 0.85), orb: rnd(0.3, 1.2),
       spin: true, sa: sa, sr: sr, sy: y, tilt: 0.16
     });
   }
@@ -265,12 +265,12 @@
     return d < 1 ? 0.05 + 0.95 * d * d : 1;
   }
   const bands = [
-    { r: 96,  w: 13, n: 1900, a: 1.00 },
-    { r: 150, w: 22, n: 3100, a: 0.92 },
-    { r: 214, w: 11, n: 1700, a: 1.00 },
-    { r: 268, w: 28, n: 3500, a: 0.80 },
-    { r: 330, w: 17, n: 2500, a: 0.92 },
-    { r: 392, w: 24, n: 2300, a: 0.74 }
+    { r: 96,  w: 13, n: 1490, a: 1.00 },
+    { r: 150, w: 22, n: 2460, a: 0.92 },
+    { r: 214, w: 11, n: 1350, a: 1.00 },
+    { r: 268, w: 28, n: 2770, a: 0.80 },
+    { r: 330, w: 17, n: 1980, a: 0.92 },
+    { r: 392, w: 24, n: 1820, a: 0.74 }
   ];
   for (const band of bands) {
     for (let i = 0; i < N(band.n); i++) {
@@ -284,19 +284,19 @@
       const x = 600 + Math.cos(a) * rr;
       const y = 664 + Math.sin(a) * rr * 0.32 + rnd(-7, 7);
       addP(x, y, Math.random() < 0.16 ? "#ffffff" : pick(RING), {
-        size: (Math.random() < 0.82 ? rnd(0.35, 0.75) : rnd(0.8, 1.3)) * (back ? 0.85 : 1),
+        size: (Math.random() < 0.82 ? rnd(0.38, 0.82) : rnd(0.86, 1.4)) * (back ? 0.85 : 1),
         orb: rnd(0.8, 2.6),
         alpha: (back ? 0.55 : 1) * band.a * rnd(0.6, 1) * catFade(x, y)
       });
     }
   }
   // 带间缝隙与内盘的弥散彩粉：让中间不再空，也弱化整齐的圈感
-  for (let i = 0; i < N(1900); i++) {
+  for (let i = 0; i < N(1490); i++) {
     const a = Math.random() * TAU;
     const r = Math.sqrt(Math.random()) * 450;
     addP(600 + Math.cos(a) * r, 664 + Math.sin(a) * r * 0.32 + rnd(-15, 15),
       Math.random() < 0.14 ? "#ffffff" : pick(RING),
-      { size: Math.random() < 0.85 ? rnd(0.3, 0.65) : rnd(0.7, 1.1), orb: rnd(1, 7), alpha: rnd(0.12, 0.4) * catFade(600 + Math.cos(a) * r, 664 + Math.sin(a) * r * 0.32) });
+      { size: Math.random() < 0.85 ? rnd(0.33, 0.7) : rnd(0.76, 1.18), orb: rnd(1, 7), alpha: rnd(0.12, 0.4) * catFade(600 + Math.cos(a) * r, 664 + Math.sin(a) * r * 0.32) });
   }
   // 中心暖光核
   for (let i = 0; i < N(180); i++) {
@@ -312,7 +312,7 @@
 
   // 金色飘带：沿树身螺旋上升的粒子带，前亮后暗制造缠绕层次
   // 加宽外移，并以小粒子为主、边缘向外弥散，类似底部圆环那种细密松散的颗粒感
-  const ribbonSteps = N(880);
+  const ribbonSteps = N(710);
   for (let i = 0; i < ribbonSteps; i++) {
     const t = i / (ribbonSteps - 1);
     const y = 648 - t * 473;
@@ -846,7 +846,7 @@
       // 深度明暗：灯球整体更亮以保证明显；其余随深度产生体积感
       const lit = p.bauble ? 0.94 + 0.06 * (p.depth * 0.5 + 0.5)
                 : p.spin ? 0.84 + 0.16 * (p.depth * 0.5 + 0.5) : 1;
-      const s = p.size * GS * (2.85 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
+      const s = p.size * GS * (3.18 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
       fx.globalAlpha = p.alpha * (0.68 + 0.32 * g) * lit;
       fx.drawImage(p.spr, p.x - s / 2, p.y - s / 2, s, s);
     }
