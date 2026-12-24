@@ -222,22 +222,22 @@
     else if (Math.random() < 0.075) color = pick(PAL.gold);
     else color = pick(PAL.green);
     addP(x, y, color, {
-      size: rnd(1.22, 2.54), alpha: rnd(0.88, 1),
-      spin: true, sa: sa, sr: sr, sy: y, tilt: 0.16
+      size: rnd(1.26, 2.62), alpha: rnd(0.88, 1),
+      spin: true, sa: sa, sr: sr, sy: y, tilt: 0.16, dilute: true
     });
     return true;
   }
   let guard = 0;
-  const treeTarget = N(4650);
+  const treeTarget = N(4100);
   while (particles.length < treeTarget && guard++ < 140000) {
     addTreeParticle(rnd(164, 658));
   }
   // 中下层单独加密，密度向上层看齐，保持树形
-  for (let i = 0; i < N(400); i++) addTreeParticle(rnd(296, 452));  // 第二层：多一点点
-  for (let i = 0; i < N(1000); i++) addTreeParticle(rnd(440, 566)); // 第三层
-  for (let i = 0; i < N(1430); i++) addTreeParticle(rnd(552, 658)); // 第四层（最底层）：略减
+  for (let i = 0; i < N(350); i++) addTreeParticle(rnd(296, 452));  // 第二层：多一点点
+  for (let i = 0; i < N(880); i++) addTreeParticle(rnd(440, 566)); // 第三层
+  for (let i = 0; i < N(1260); i++) addTreeParticle(rnd(552, 658)); // 第四层（最底层）：略减
   // 树身毛绒层：少量更细小的粒子贴在树冠轮廓附近，制造一点点蓬松的绒毛感
-  for (let i = 0; i < N(720); i++) {
+  for (let i = 0; i < N(630); i++) {
     const y = rnd(164, 658);
     const hw = halfWidth(y);
     if (hw <= 2) continue;
@@ -250,8 +250,8 @@
     const u = Math.random();
     const color = u < 0.1 ? pick(PAL.gold) : pick(PAL.green);
     addP(x, y, color, {
-      size: rnd(0.44, 0.94), alpha: rnd(0.5, 0.85), orb: rnd(0.3, 1.2),
-      spin: true, sa: sa, sr: sr, sy: y, tilt: 0.16
+      size: rnd(0.46, 0.98), alpha: rnd(0.5, 0.85), orb: rnd(0.3, 1.2),
+      spin: true, sa: sa, sr: sr, sy: y, tilt: 0.16, dilute: true
     });
   }
 
@@ -265,12 +265,12 @@
     return d < 1 ? 0.05 + 0.95 * d * d : 1;
   }
   const bands = [
-    { r: 96,  w: 13, n: 1490, a: 1.00 },
-    { r: 150, w: 22, n: 2460, a: 0.92 },
-    { r: 214, w: 11, n: 1350, a: 1.00 },
-    { r: 268, w: 28, n: 2770, a: 0.80 },
-    { r: 330, w: 17, n: 1980, a: 0.92 },
-    { r: 392, w: 24, n: 1820, a: 0.74 }
+    { r: 96,  w: 13, n: 1340, a: 1.00 },
+    { r: 150, w: 22, n: 2210, a: 0.92 },
+    { r: 214, w: 11, n: 1210, a: 1.00 },
+    { r: 268, w: 28, n: 2490, a: 0.80 },
+    { r: 330, w: 17, n: 1780, a: 0.92 },
+    { r: 392, w: 24, n: 1640, a: 0.74 }
   ];
   for (const band of bands) {
     for (let i = 0; i < N(band.n); i++) {
@@ -284,19 +284,20 @@
       const x = 600 + Math.cos(a) * rr;
       const y = 664 + Math.sin(a) * rr * 0.32 + rnd(-7, 7);
       addP(x, y, Math.random() < 0.16 ? "#ffffff" : pick(RING), {
-        size: (Math.random() < 0.82 ? rnd(0.38, 0.82) : rnd(0.86, 1.4)) * (back ? 0.85 : 1),
+        size: (Math.random() < 0.82 ? rnd(0.4, 0.86) : rnd(0.9, 1.46)) * (back ? 0.85 : 1),
         orb: rnd(0.8, 2.6),
-        alpha: (back ? 0.55 : 1) * band.a * rnd(0.6, 1) * catFade(x, y)
+        alpha: (back ? 0.55 : 1) * band.a * rnd(0.6, 1) * catFade(x, y),
+        dilute: true
       });
     }
   }
   // 带间缝隙与内盘的弥散彩粉：让中间不再空，也弱化整齐的圈感
-  for (let i = 0; i < N(1490); i++) {
+  for (let i = 0; i < N(1250); i++) {
     const a = Math.random() * TAU;
     const r = Math.sqrt(Math.random()) * 450;
     addP(600 + Math.cos(a) * r, 664 + Math.sin(a) * r * 0.32 + rnd(-15, 15),
       Math.random() < 0.14 ? "#ffffff" : pick(RING),
-      { size: Math.random() < 0.85 ? rnd(0.33, 0.7) : rnd(0.76, 1.18), orb: rnd(1, 7), alpha: rnd(0.12, 0.4) * catFade(600 + Math.cos(a) * r, 664 + Math.sin(a) * r * 0.32) });
+      { size: Math.random() < 0.85 ? rnd(0.35, 0.74) : rnd(0.8, 1.24), orb: rnd(1, 7), alpha: rnd(0.12, 0.4) * catFade(600 + Math.cos(a) * r, 664 + Math.sin(a) * r * 0.32), dilute: true });
   }
   // 中心暖光核
   for (let i = 0; i < N(180); i++) {
@@ -312,7 +313,7 @@
 
   // 金色飘带：沿树身螺旋上升的粒子带，前亮后暗制造缠绕层次
   // 加宽外移，并以小粒子为主、边缘向外弥散，类似底部圆环那种细密松散的颗粒感
-  const ribbonSteps = N(710);
+  const ribbonSteps = N(780);
   for (let i = 0; i < ribbonSteps; i++) {
     const t = i / (ribbonSteps - 1);
     const y = 648 - t * 473;
@@ -331,9 +332,9 @@
       addP(600 + Math.cos(aa) * rr,
         yy + Math.sin(aa) * 5,
         pick(RIBBON), {
-          size: small ? rnd(0.5, 0.95) : rnd(1.1, 1.7),
+          size: small ? rnd(0.56, 1.06) : rnd(1.22, 1.88),
           orb: rnd(0.8, 2.8),
-          alpha: (front ? rnd(0.65, 1) : rnd(0.26, 0.5)) * (small ? 0.85 : 1),
+          alpha: (front ? rnd(0.78, 1) : rnd(0.34, 0.58)) * (small ? 0.88 : 1),
           spin: true, sa: aa, sr: rr, sy: yy, tilt: 0.16
         });
     }
@@ -492,7 +493,7 @@
     const cx = pick(snowLanes);
     return Math.max(0, Math.min(1, cx + rnd(-0.17, 0.17) + (Math.random() < 0.25 ? rnd(-0.22, 0.22) : 0)));
   }
-  for (let i = 0; i < N(420); i++) {
+  for (let i = 0; i < N(320); i++) {
     const u = Math.random();
     const r = u < 0.68 ? rnd(0.4, 1.2) : (u < 0.94 ? rnd(1.2, 2.3) : rnd(2.3, 4.2));
     snow.push({
@@ -514,7 +515,7 @@
   const dustImg = dustCtx.createImageData(DUST_W, DUST_H);
   const dustData = dustImg.data;
   const dustLanes = [100, 300, 520, 740, 960, 1160];
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 4200; i++) {
     const lane = pick(dustLanes);
     const x = Math.round(Math.max(0, Math.min(DUST_W - 2, lane + rnd(-220, 220) + (Math.random() < 0.3 ? rnd(-300, 300) : 0))));
     const y = Math.round(Math.random() * (DUST_H - 2));
@@ -522,7 +523,7 @@
     const r = warm ? 255 : 210 + ((Math.random() * 45) | 0);
     const g = warm ? 232 : 225 + ((Math.random() * 30) | 0);
     const b = warm ? 185 : 255;
-    const a = 12 + ((Math.random() * 68) | 0);
+    const a = 8 + ((Math.random() * 50) | 0);
     const idx = (y * DUST_W + x) * 4;
     dustData[idx] = r;
     dustData[idx + 1] = g;
@@ -675,14 +676,14 @@
   }, { passive: true });
 
   // 只读调试探针：便于核对当前旋转角与角速度，不参与渲染
-  window.__greenSpin = () => ({ rotY: rotY, spinVel: spinVel, dragging: dragging, rotating: rotating, mouseActive: mouse.active, snowQuality: snowQuality, particles: particles.length, snow: snow.length, introAngle: introAngle });
+  window.__greenSpin = () => ({ rotY: rotY, spinVel: spinVel, dragging: dragging, rotating: rotating, mouseActive: mouse.active, quality: quality, snowQuality: snowQuality, particles: particles.length, snow: snow.length, introAngle: introAngle });
 
   resize();
 
   let last = performance.now();
   let cachedRotY = NaN;
   let frameCount = 0;
-  let avgDt = 16.7, snowQuality = 1; // 抽稀只作用于背景雪花，树身/底环/飘带/灯球/顶星/猫始终全量
+  let avgDt = 16.7, snowQuality = 1, quality = 1; // 慢设备温和降载树身/底环；飘带/灯球/顶星/猫始终全量
   function frame(now) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
@@ -716,7 +717,7 @@
     const cd = initSpin ? 1 : Math.cos(dRot), sd = initSpin ? 0 : Math.sin(dRot);
 
     // 拖尾：擦除上一帧的部分像素；帧率偏低时加大擦除，避免雪花拖成长条、旋转糊成一团
-    const erase = Math.min(0.65, 0.28 + Math.max(0, dt - 0.022) * 9);
+    const erase = Math.min(0.85, 0.28 + Math.max(0, dt - 0.022) * 11);
     fx.save();
     fx.setTransform(DPR, 0, 0, DPR, 0, 0);
     fx.globalCompositeOperation = "destination-out";
@@ -731,21 +732,29 @@
     if (portrait) {
       // 竖屏：微尘点平铺铺满全屏
       fx.translate(-40 + Math.sin(t * 0.1) * 14, -40 + Math.cos(t * 0.08) * 10);
-      fx.globalAlpha = 0.75 + 0.09 * Math.sin(t * 0.55);
+      fx.globalAlpha = 0.58 + 0.07 * Math.sin(t * 0.55);
       fx.fillStyle = dustPattern;
       fx.fillRect(0, 0, W + 120, H + 120);
     } else {
       // 横屏：整张微尘图一次绘制，不做 pattern 平铺，消除屏幕右侧的接缝亮线
       fx.translate(Math.sin(t * 0.1) * 14, Math.cos(t * 0.08) * 10);
-      fx.globalAlpha = 0.5 + 0.09 * Math.sin(t * 0.55);
+      fx.globalAlpha = 0.4 + 0.07 * Math.sin(t * 0.55);
       fx.drawImage(dustCanvas, -60, -60, W + 120, H + 120);
     }
     fx.restore();
 
-    // 自适应降载只作用于背景雪花，树身、底环与所有装饰始终全量
+    // 自适应降载：帧耗时偏高时温和抽稀树身/底环（下限 0.65，并放大提亮补偿），
+    // 飘带/灯球/顶星/橘猫始终全量；设备流畅时自动恢复全量
     avgDt = avgDt * 0.9 + dt * 1000 * 0.1;
-    if (avgDt > 18) snowQuality = Math.max(0.35, snowQuality - Math.min(0.12, 0.02 + (avgDt - 18) * 0.003));
-    else if (avgDt < 13) snowQuality = Math.min(1, snowQuality + 0.008);
+    if (avgDt > 30) {
+      const drop = Math.min(0.08, 0.012 + (avgDt - 30) * 0.001);
+      snowQuality = Math.max(0.35, snowQuality - drop);
+      quality = Math.max(0.65, quality - drop * 0.75);
+    } else if (avgDt < 20) {
+      snowQuality = Math.min(1, snowQuality + 0.006);
+      quality = Math.min(1, quality + 0.004);
+    }
+    const boost = quality < 1 ? Math.pow(quality, -0.35) : 1;
 
     // 雪花：归一化坐标映射到全屏，竖屏也能从顶到底铺满
     for (let i = 0; i < snow.length; i++) {
@@ -840,14 +849,17 @@
         p.y += p.vy * f;
       }
 
+      // 坐标照常更新，仅在绘制阶段按哈希均匀抽稀（树身/底环可降载，装饰全量）
+      if (p.dilute && quality < 1 && (((i * 2654435761) >>> 0) / 4294967296) >= quality) continue;
       // 灯球用不透明层绘制，不被树身或飘带覆盖；其余保持 lighter
       const wantOp = p.group === "bauble" ? "source-over" : "lighter";
       if (wantOp !== curOp) { fx.globalCompositeOperation = curOp = wantOp; }
       // 深度明暗：灯球整体更亮以保证明显；其余随深度产生体积感
       const lit = p.bauble ? 0.94 + 0.06 * (p.depth * 0.5 + 0.5)
                 : p.spin ? 0.84 + 0.16 * (p.depth * 0.5 + 0.5) : 1;
-      const s = p.size * GS * (3.18 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1);
-      fx.globalAlpha = p.alpha * (0.68 + 0.32 * g) * lit;
+      const pb = p.dilute ? boost : 1;
+      const s = p.size * GS * (3.18 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1) * pb;
+      fx.globalAlpha = Math.min(1, p.alpha * (0.68 + 0.32 * g) * lit * pb);
       fx.drawImage(p.spr, p.x - s / 2, p.y - s / 2, s, s);
     }
 
