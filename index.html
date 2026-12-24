@@ -183,6 +183,7 @@
     }
     if (opt.group) p.group = opt.group;
     if (opt.bauble) p.bauble = true;
+    if (opt.ribbon) p.ribbon = true;
     particles.push(p);
     if (opt.solid) solidParticles.push(p);
   }
@@ -320,7 +321,6 @@
     const hw = halfWidth(y);
     if (hw < 3) continue;
     const a = t * ribbonTurns * TAU + 0.6;
-    const front = Math.sin(a) > 0;
     const baseR = hw * 1.1 + 22;
     for (let j = 0; j < 8; j++) {
       // 三角分布让粒子向带中心聚拢、边缘渐疏；少量粒子向外弥散，弱化整齐线感
@@ -334,8 +334,9 @@
         pick(RIBBON), {
           size: small ? rnd(0.56, 1.06) : rnd(1.22, 1.88),
           orb: rnd(0.8, 2.8),
-          alpha: (front ? rnd(0.78, 1) : rnd(0.34, 0.58)) * (small ? 0.88 : 1),
-          spin: true, sa: aa, sr: rr, sy: yy, tilt: 0.16
+          // 不再静态分「亮半圈/暗半圈」，整体统一亮度，转动到任意一侧都不会发暗
+          alpha: rnd(0.78, 1) * (small ? 0.9 : 1),
+          spin: true, sa: aa, sr: rr, sy: yy, tilt: 0.16, ribbon: true
         });
     }
   }
@@ -854,8 +855,8 @@
       // 灯球用不透明层绘制，不被树身或飘带覆盖；其余保持 lighter
       const wantOp = p.group === "bauble" ? "source-over" : "lighter";
       if (wantOp !== curOp) { fx.globalCompositeOperation = curOp = wantOp; }
-      // 深度明暗：灯球整体更亮以保证明显；其余随深度产生体积感
-      const lit = p.bauble ? 0.94 + 0.06 * (p.depth * 0.5 + 0.5)
+      // 深度明暗：灯球与飘带整体保持明亮（转到左侧也不发暗）；树身随深度产生温和体积感
+      const lit = (p.bauble || p.ribbon) ? 0.94 + 0.06 * (p.depth * 0.5 + 0.5)
                 : p.spin ? 0.84 + 0.16 * (p.depth * 0.5 + 0.5) : 1;
       const pb = p.dilute ? boost : 1;
       const s = p.size * GS * (3.18 + 0.25 * cw) * (p.spin ? 0.8 + 0.3 * lit : 1) * pb;
